@@ -817,6 +817,7 @@ function grBrain(raw){
  const nameIdx=n=>GR_PRODUCTS.findIndex(p=>grNorm(p.n)===n);
  const DEST=[nameIdx("cropped bella original"),nameIdx("conjunto bruna"),nameIdx("vestido canelado premium"),nameIdx("hot pants vinho")];
  function reply(text,items,pending,simple,topic){
+  if(pending&&pending.type==="ver")items=[]; /* card so de peca pedida/mostrada, nunca junto da pergunta */
   if(text===GR_CTX.lastText)text=text.replace(/\s*$/,"")+"\nMe diz o que tu quer ver agora que eu te mostro. 💗";
   GR_CTX.lastText=text;GR_CTX.lastSimple=simple||text;GR_CTX.lastTopic=topic||GR_CTX.lastTopic;
   GR_CTX.pending=pending||null;GR_CTX.explain=0;GR_CTX.naoSeguidos=0;
@@ -963,6 +964,87 @@ function grBrain(raw){
    "Desculpa pelo erro. Me diz o que corrigir: peça, cor, tamanho ou sacola.","reclamacao");
  }
  if(ehReclamacao)return corrigeReclamacao();
+
+ /* ---------- FORA DE ESCOPO CEDO (prints de Eduardo, 27/12/2026 00h02) ----------
+    Palavra solta nao casa item: masculino/infantil/item inexistente = recusa
+    limpa, sem card de peca que ninguem pediu. Card so de peca pedida/encontrada.
+    Pedido misto responde as duas partes: recusa a de fora, atende a de dentro. */
+ const perfIdx=nameIdx("perfume masculino");
+ const roupaMasc=((/\b(masculino|masculina)\b/.test(q0)&&!/\bperfume\b/.test(q0))
+   ||/\b(de homem|para homem|pra homem|pro homem|moda homem)\b/.test(q0)
+   ||/\bcuecas?\b/.test(q0)
+   ||(/\b(pra ele|para ele|pro ele|pro meu marido|pra meu marido|para meu marido|pro marido|pra marido|pro namorado|pra namorado|para namorado|pro meu namorado|pro noivo|pro meu pai|pra meu pai|pro meu filho|pro filho|pro meu irmao|pro irmao)\b/.test(q0)
+      &&/\b(roupa|calca|camisa|camiseta|bermuda|short|meia|bone|vestir)\b/.test(q0))
+   ||(/\b(marido|namorado|noivo)\b/.test(q0)&&/\b(calca|camisa|camiseta|bermuda|short|cueca)\b/.test(q0)));
+ const idadeM=q0.match(/\b(?:filha|filho|crianca|menina|menino)(?:\s+de)?\s+(\d{1,2})\s+anos\b/);
+ const infantil=(/\b(infantil|crianca|criancas|kids)\b/.test(q0)
+   ||/\b(roupa|vestido|conjunto|peca|moda|linha|tamanho)\s+(de\s+)?(menino|menina)\b/.test(q0)
+   ||/\b(para|pra)\s+(menino|menina)\b/.test(q0)
+   ||(idadeM&&+idadeM[1]<14));
+ const FORA_ITENS=[["mochila","Mochila"],["relogio","Relógio"],["maquiagem","Maquiagem"],["batom","Batom"],
+  ["rimel","Rímel"],["esmalte","Esmalte"],["shampoo","Shampoo"],["condicionador","Condicionador"],
+  ["hidratante","Hidratante"],["brinco","Brinco"],["colar","Colar"],["pulseira","Pulseira"],["anel","Anel"],
+  ["tornozeleira","Tornozeleira"],["cinto","Cinto"],["bone","Boné"],["chapeu","Chapéu"],["viseira","Viseira"],
+  ["sutia","Sutiã"],["calcinha","Calcinha"],["lingerie","Lingerie"],["luva","Luva"],["cachecol","Cachecol"],
+  ["creme","Creme"],["celular","Celular"],["iphone","Celular"],["tenis","Tênis"],["sapato","Sapato"],["sandalia","Sandália"],
+  ["chinelo","Chinelo"],["calcado","Calçado"],["bota","Bota"],["sapatilha","Sapatilha"],
+  ["perfume feminino","Perfume feminino"]];
+ const foraItem=FORA_ITENS.find(f=>new RegExp("\\b"+f[0]+"s?\\b").test(q0));
+ if(/\bperfume\b/.test(q0)&&!/\bfeminino\b/.test(q0)&&!ms.some(m=>m.i!==undefined&&m.i!==perfIdx)){
+  if(/\b(quero|separa|coloca|adiciona|pega|leva)\b/.test(q0)&&!/\b(quanto|preco|valor|tem)\b/.test(q0))
+   return addAndConfirm([{i:perfIdx,q:1}]);
+  return reply((foraItem?foraItem[1]+" a GR não vende 🙏 Mas perfume tem sim: ":"Tem sim 😊 ")+"O Perfume Masculino consta no catálogo por "+brl(P(perfIdx).preco)+". Quer que eu separe na tua sacola?",
+   [perfIdx],{type:"separar",items:[perfIdx]},
+   "O Perfume Masculino sai por "+brl(P(perfIdx).preco)+".","peca");}
+ const presenteMasc=(/\b(presente|presentear)\b/.test(q0)
+   &&/\b(marido|namorado|noivo|pai|filho|irmao|ele)\b/.test(q0)&&!roupaMasc);
+ if(presenteMasc&&!ms.some(m=>m.i!==undefined&&m.i!==perfIdx))
+  return reply("Pra ele, o item masculino que consta no catálogo da GR é o Perfume Masculino, "+brl(P(perfIdx).preco)+" 🎁 Roupa masculina a loja não trabalha — o foco é moda feminina. Quer que eu separe o perfume na tua sacola?",
+   [perfIdx],{type:"separar",items:[perfIdx]},
+   "Pra presente masculino, consta o Perfume Masculino "+brl(P(perfIdx).preco)+".","escopo");
+ if(/\bbolsas?\b/.test(q0)&&/\bpraia\b/.test(q0)&&!ms.length)
+  return list(GR_PRODUCTS.map((p,i)=>i).filter(i=>/bolsa/.test(grNorm(P(i).n))),
+   "Bolsa tem sim 😊 Bolsa de praia especificamente não consta — as bolsas do catálogo são essas aqui (a Saída de Praia é outra peça, da linha praia). Olha:");
+ const escopoTxt=roupaMasc?rot("masc",[
+   "Roupa masculina a GR não tem 🙏 O foco aqui é moda feminina — vestidos, conjuntos, croppeds, pijamas e acessórios. O único item masculino do catálogo é o Perfume Masculino, "+brl(P(perfIdx).preco)+". Quer que eu te mostre alguma peça pra ti?",
+   "Aqui não tem linha masculina, é só moda feminina 🙏 Pra ele, o que consta é só o Perfume Masculino ("+brl(P(perfIdx).preco)+"). Se quiser, te mostro os destaques da coleção feminina.",
+   "Masculino aqui não entra, a GR é moda feminina 💗 O único item pra ele no catálogo é o Perfume Masculino, "+brl(P(perfIdx).preco)+". Quer ver alguma peça pra ti?"])
+  :infantil?rot("inf",[
+   "Roupa de criança a GR não trabalha 🙏 O foco aqui é moda feminina adulta — vestidos, conjuntos, croppeds, pijamas e acessórios. Quer que eu te mostre alguma peça pra ti?",
+   "Linha infantil aqui não tem, é só moda feminina adulta 💗 Se quiser, te mostro os destaques da coleção pra ti."])
+  :foraItem?(foraItem[0]==="perfume feminino"
+   ?"Perfume feminino não consta no catálogo aqui 🙏 O único perfume que tem é o Perfume Masculino, "+brl(P(perfIdx).preco)+". Quer que eu te mostre os acessórios femininos — bolsas e óculos?"
+   :rot("fora",[
+    foraItem[1]+" a GR não vende 🙏 Aqui é moda feminina: vestidos, conjuntos, croppeds, pijamas, bolsas e óculos. Quer que eu te mostre alguma peça?",
+    foraItem[1]+" não tem aqui 🙏 O que a GR trabalha é roupa feminina e acessórios (bolsa, óculos). Me diz o tipo de peça que tu procura que eu te mostro com preço.",
+    "Isso aí ("+foraItem[1].toLowerCase()+") não consta no catálogo da GR 🙏 Posso te mostrar vestidos, conjuntos ou acessórios — o que tu prefere?"]))
+  :null;
+ if(escopoTxt){
+  const negEscopo=/\b(nao quero|nao queria|sem|nada de|odeio|nao gosto|nao preciso)\s+(roupa\s+|peca\s+|de\s+|o\s+|a\s+|um\s+|uma\s+)*(masculin\w*|menino|menina|infantil|mochila|sapato|tenis)\b/.test(q0);
+  const esp=ms.filter(m=>m.i!==undefined&&m.i!==perfIdx);
+  const catFem=[["vestidos","vestido"],["conjuntos","conjunto"],["pijamas","pijama"],["bodies","cropped"],
+   ["praia","biquini"],["inverno","casaco"]].find(c=>new RegExp("\\b"+c[1]+"s?\\b").test(q0));
+  if(negEscopo&&!esp.length&&!catFem&&!/\bbolsas?\b/.test(q0))
+   return reply("Beleza, isso aí não 😊 Aqui é moda feminina — me diz o que tu procura: vestido, conjunto, cropped, pijama, bolsa ou óculos, que eu te mostro com preço.",
+    [],{type:"ver",items:DEST},"Beleza. Me diz a peça feminina que tu procura.","escopo");
+  if(esp.length){
+   const i=esp[0].i;
+   if(/\b(quero|separa|coloca|adiciona|pega|leva|preciso)\b/.test(q0)&&!/\b(quanto|preco|valor|tem)\b/.test(q0.split(/\be\b/)[0]))
+    return addAndConfirm([{i:i,q:qtyBefore(esp[0].pos)}],escopoTxt);
+   return reply(escopoTxt+"\nO que tem aqui é isso:\n"+fmt(i)+"\nQuer que eu separe na tua sacola?",
+    [i],{type:"separar",items:[i]},escopoTxt+" "+P(i).n+" "+brl(P(i).preco)+".","escopo");}
+  if(catFem&&(negEscopo||/\b(e|tambem|junto)\b/.test(q0)))
+   return list(byCat(catFem[0]),escopoTxt+"\n"+GR_CATS[catFem[0]]+" tem sim, olha:");
+  if(/\bbolsas?\b/.test(q0)&&/\b(e|tambem)\b/.test(q0))
+   return list(GR_PRODUCTS.map((p,i)=>i).filter(i=>/bolsa/.test(grNorm(P(i).n))),
+    escopoTxt+"\nBolsa tem sim, olha:");
+  return reply(escopoTxt,[],{type:"ver",items:DEST},escopoTxt,"escopo");}
+ /* peça feminina que nao consta: recusa + alternativa parecida real, sem fingir que tem */
+ const QUASE=[["meia calca","Meia-calça","calcas"],["legging","Legging","calcas"],["pantalona","Pantalona","calcas"],
+  ["regata","Regata","bodies"],["top","Top","bodies"],["moletom","Moletom","inverno"],["blazer","Blazer","inverno"]];
+ const quase=!ms.length&&QUASE.find(f=>new RegExp("\\b"+f[0]+"s?\\b").test(q0));
+ if(quase&&!(quase[0]==="top"&&/\bcropped\b/.test(q0)))
+  return list(byCat(quase[2]),quase[1]+" não consta no catálogo aqui 🙏 O mais parecido que tem detalhado é isso aqui, olha:");
  /* intenção clara: contato com a dona/equipe */
  if(/\b(me passa|passa pra|passa para|transfere|chama a|chama o)\b.*\b(dona|proprietaria|responsavel|gerente|atendente|vendedora|vendedor|equipe|humano)\b/.test(q0)||
     has("falar com a dona","falar com a proprietaria","falar com a responsavel","quero a dona"))
@@ -1813,6 +1895,10 @@ function grBrain(raw){
    if(tam&&!p.tam.includes(tam))return false;
    return true});
   if(cat){GR_CTX.cat=cat;GR_CTX.lastCat=cat}
+  if(effCat==="acessorios"&&!ms.length){
+   if(/\bbolsas?\b/.test(q0))idx=idx.filter(i=>/bolsa/.test(grNorm(P(i).n)));
+   else if(/\boculos\b/.test(q0))idx=idx.filter(i=>/oculos/.test(grNorm(P(i).n)));
+   else if(/\bperfume\b/.test(q0))idx=idx.filter(i=>/perfume/.test(grNorm(P(i).n)))}
   if(cor)GR_CTX.cor=cor;if(tam)GR_CTX.tam=tam;
   if(!idx.length){
    if(tam&&!cat&&!cor){
@@ -1827,7 +1913,7 @@ function grBrain(raw){
     "Nessa combinação ("+oque+") não consta aqui. Mas olha essas opções da mesma categoria:",
     "Essa eu não tenho detalhada aqui 🙏 A equipe pode confirmar no WhatsApp "+GR_WA+". Enquanto isso, olha essas:"]))}
   const head=idx.length===1?"Tem sim! 😊 Achei essa pra ti:"
-   :"Tem sim! 😊 "+(effCat?GR_CATS[effCat]:"Peças")+(cor?" na cor "+cor:"")+(tam?" no tamanho "+tam:"")+" — olha:";
+   :"Tem sim! 😊 "+(effCat==="acessorios"&&/\bbolsas?\b/.test(q0)?"Bolsas":effCat==="acessorios"&&/\boculos\b/.test(q0)?"Óculos":effCat?GR_CATS[effCat]:"Peças")+(cor?" na cor "+cor:"")+(tam?" no tamanho "+tam:"")+" — olha:";
   return list(idx,head,undefined,undefined,undefined,{cor:cor,tam:tam})}
  /* ---------- preço genérico / esse aqui / tem? ---------- */
  if(askPrice||/^(esse aqui|essa aqui|esse|essa|tem|quanto e|quanto custa)[\s?!.]*$/.test(q0)){
@@ -1862,7 +1948,7 @@ function grBrain(raw){
   "Hmm, essa eu não entendi direito 🙏 Tenta me perguntar tipo: “tem vestido vermelho?”, “tem pijama M?”, “entrega pra minha cidade?” ou “posso trocar?”.",
   "Pra não te responder errado, essa parte a equipe confirma no WhatsApp da loja "+GR_WA+" 📲 Mas das peças eu sei tudo: quer que eu te mostre os destaques da semana?"];
  const t=fb[Math.min(GR_CTX.fallbacks-1,fb.length-1)];
- return reply(t,GR_CTX.fallbacks===2?[]:DEST,GR_CTX.fallbacks===2?null:{type:"ver",items:DEST},
+ return reply(t,[],GR_CTX.fallbacks===2?null:{type:"ver",items:DEST},
   "Não entendi direito. Posso mostrar peças ou responder sobre entrega, troca e pagamento.","conversa");
 }
 if(typeof module!=="undefined")module.exports={grBrain,GR_PRODUCTS,GR_CATS,grReset,grBagAdd,grBagRemove,grBagTotal,
