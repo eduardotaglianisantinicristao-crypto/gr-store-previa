@@ -2059,4 +2059,89 @@ document.querySelectorAll('.gr-quick button').forEach(b=>b.onclick=()=>askGr(b.d
 })();
 </script>
 <script>(function(){var sp=document.getElementById('grSplash');if(!sp)return;var done=false;function hide(){if(done)return;done=true;sp.classList.add('hide');setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp)},800)}var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced){setTimeout(hide,600)}else if(document.readyState==='complete'){setTimeout(hide,2600)}else{addEventListener('load',function(){setTimeout(hide,2600)})}setTimeout(hide,5200);sp.addEventListener('click',hide);sp.addEventListener('touchstart',hide,{passive:true})})();</script>
+
+<style id="chat-ux-2612">
+/* ===== chat-ux 26/12/2026: conversa em tela cheia no celular ===== */
+
+/* desktop: painel generoso */
+.gr-chat{width:min(430px,calc(100vw - 32px));height:min(720px,calc(100dvh - 32px));right:16px;bottom:16px;border-radius:24px}
+.gr-chat-head{padding:.9rem 1.1rem}
+.gr-chat-head b{font-size:1.02rem}
+.gr-chat-head small{font-size:.82rem}
+.gr-msgs{padding:1.1rem 1rem;gap:.7rem;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.gr-msgs .msg{max-width:87%;padding:.72rem .95rem;font-size:15.5px;line-height:1.55;border-radius:16px}
+.gr-quick{padding:.65rem .8rem;gap:.55rem;scrollbar-width:none}
+.gr-quick::-webkit-scrollbar{display:none}
+.gr-quick button{min-height:44px;padding:.55rem 1rem;font-size:.88rem}
+.gr-input{padding:.7rem .8rem calc(.7rem + env(safe-area-inset-bottom));align-items:center}
+.gr-input input{min-height:52px;padding:.85rem 1.15rem;font-size:16px}
+.gr-input button{width:52px;height:52px}
+/* celular: conversa em tela cheia, como app de mensagem */
+@media(max-width:700px){
+ .gr-chat{left:0;right:0;top:0;bottom:0;width:100vw;height:100dvh;max-height:none;border-radius:0}
+ .gr-chat.open{animation:grChatUp .32s ease}
+ .gr-chat-head{padding:calc(.75rem + env(safe-area-inset-top)) 1rem .75rem}
+ .gr-msgs{padding:1rem .85rem}
+ body:has(.gr-chat.open) .gr-fab,body:has(.gr-chat.open) .mobile-bar,body:has(.gr-chat.open) .prev-badge{display:none!important}
+}
+@keyframes grChatUp{from{opacity:.4;transform:translateY(46px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.gr-chat.open{animation:none}}
+
+</style>
+<script>window.__chatUx={panel:'.gr-chat',msgs:'#grMsgs',input:'#grText',openClass:'open',close:'.gr-chat-head button'};</script>
+<script id="chat-ux-2612-js">
+/* chat-ux 26/12/2026: teclado nao esconde a conversa, rolagem ate o fim,
+   trava o fundo no celular, Esc fecha. Nao toca na logica do atendimento. */
+(function(){
+  var cfg=window.__chatUx; if(!cfg) return;
+  var panel=document.querySelector(cfg.panel), msgs=document.querySelector(cfg.msgs),
+      input=document.querySelector(cfg.input);
+  if(!panel||!msgs) return;
+  function isOpen(){
+    if(cfg.sheet){var s=document.querySelector(cfg.sheet);
+      return !!s&&(s.classList.contains('open')||getComputedStyle(s).display!=='none');}
+    return cfg.openClass?panel.classList.contains(cfg.openClass)
+                        :getComputedStyle(panel).display!=='none';}
+  function toBottom(){requestAnimationFrame(function(){msgs.scrollTop=msgs.scrollHeight;});}
+  function fit(){
+    if(!window.visualViewport) return;
+    if(isOpen()&&window.innerWidth<=700){
+      panel.style.height=window.visualViewport.height+'px';
+      panel.style.top=window.visualViewport.offsetTop+'px';
+      toBottom();
+    }else{panel.style.height='';panel.style.top='';}
+  }
+  if(window.visualViewport){
+    visualViewport.addEventListener('resize',fit);
+    visualViewport.addEventListener('scroll',fit);
+  }
+  if(input){
+    input.setAttribute('enterkeyhint','send');
+    input.addEventListener('focus',function(){setTimeout(function(){fit();toBottom();},60);});
+  }
+  var was=false;
+  function sync(){
+    var open=isOpen();
+    if(open!==was){
+      was=open;
+      if(open){
+        if(window.innerWidth<=700)document.documentElement.style.overflow='hidden';
+        fit(); toBottom();
+        if(input&&window.innerWidth>700)setTimeout(function(){input.focus();},120);
+      }else{
+        document.documentElement.style.overflow='';
+        panel.style.height='';panel.style.top='';
+      }
+    }
+  }
+  new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['class','style']});
+  if(cfg.sheet){var sh=document.querySelector(cfg.sheet);
+    if(sh)new MutationObserver(sync).observe(sh,{attributes:true,attributeFilter:['class','style']});}
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&isOpen()&&cfg.close){var b=document.querySelector(cfg.close);if(b)b.click();}
+  });
+  sync();
+})();
+</script>
+
 </body></html>
