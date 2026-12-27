@@ -995,6 +995,10 @@ function grBrain(raw){
   return reply("Tua sacola tá assim 🛍️\n"+bagLines()+"\nTotal das peças: "+brl(grBagTotal())+
    ".\nO frete/entrega não está fechado aqui na prévia: a GR envia pra todo o Brasil e a loja confirma custo e prazo no WhatsApp "+GR_WA+" conforme teu endereço, pra não te passar valor errado.",
    GR_CTX.bag.map(b=>b.i),null,"Total das peças "+brl(grBagTotal())+". Frete a loja confirma conforme o endereço.","sacola")}
+ /* objeção "sem troca não compro": tranquilizar com a regra real, nunca negação genérica */
+ if(has("sem troca","nao tem troca","nao tiver troca","sem devolucao","nao tem devolucao"))
+  return reply("Pode ficar tranquila 💗 Troca tem sim: até 3 dias corridos depois de receber, com a peça sem uso e na embalagem original, chamando no WhatsApp da loja "+GR_WA+". Quer que eu te mostre alguma peça?",
+   DEST,{type:"ver",items:DEST},"Troca tem: até 3 dias corridos, sem uso, embalagem original.","troca");
  /* ---------- negação propriamente dita ---------- */
  if(negM&&!/^(nao|nao quero|agora nao|deixa|depois|nem|nao precisa)[\s!.]*$/.test(q0)&&!/^(sem|nao tem) (troca|desconto|promocao)[\s?!.]*$/.test(q0)){
   const negPos=negM.index,negSeg=q0.slice(negPos);
@@ -1163,7 +1167,8 @@ function grBrain(raw){
  const confWA="a equipe confirma no WhatsApp "+GR_WA;
  /* reserva / guarda pra mim */
  if(has("guarda pra mim","guarda para mim","segura essa","segura pra mim","segura para mim","segura o","segura a","guarda o","guarda a","segura esse","guarda esse","segura essa peca",
-        "reserva o","reserva a","reservar o","reservar a","reserva pra mim","deixa reservado","deixa separada","deixa separado")){
+        "reserva o","reserva a","reservar o","reservar a","reserva pra mim","deixa reservado","deixa separada","deixa separado",
+        "como funciona a reserva","funciona pra reservar","como reservo","como faco pra reservar","como faz pra reservar")){
   const i=alvoPeca();
   if(i!==null)return addAndConfirm([{i:i,q:qtyBefore(ms.length?ms[0].pos:0),
    cor:cor&&P(i).cores.some(x=>grNorm(x).includes(cor))?cor:null,tam:tam&&P(i).tam.includes(tam)?tam:null}],
@@ -1171,7 +1176,7 @@ function grBrain(raw){
   return reply("Guardo sim 💗 Me diz qual peça tu quer reservar — nome ou categoria — que eu já separo aqui e te passo o preço. A reserva na loja a equipe confirma no WhatsApp "+GR_WA+".",
    [],null,"Me diz a peça que eu separo pra reserva.","reserva")}
  /* prova / condicional / provador */
- if(has("provar em casa","condicional","malinha","provador","posso provar","da pra provar","prova na loja","provar na loja","experimentar na loja","passar ai pra ver","passar ai para ver")){
+ if(has("provar em casa","condicional","malinha","provador","posso provar","da pra provar","prova na loja","provar na loja","experimentar na loja","passar ai pra ver","passar ai para ver","como funciona a prova","funciona a prova","como e a prova")){
   const emCasa=has("provar em casa","condicional","malinha");
   return reply((emCasa?"Provar em casa (condicional/malinha): isso não está detalhado aqui na prévia 🙏 "
     :rot("prova",["Provar na loja/provador: o endereço e o horário certinhos não estão detalhados aqui na prévia 🙏 ",
@@ -1192,7 +1197,7 @@ function grBrain(raw){
     (has("medida","medidas")&&ms.some(m=>m.i!==undefined)))
   return reply("As medidas em cm"+nomeAlvo()+" (busto, cintura, quadril) não estão detalhadas aqui na prévia 🙏 Tem um guia de tamanhos aqui no site como referência geral, e "+confWA+" a medida certinha da peça. Me diz o tamanho que tu usa que eu confiro o que consta aqui.",
    [],null,"Medidas em cm não detalhadas; a equipe confirma.","tamanho");
- if(has("veste pequeno","veste grande","modelagem","entre o m e o g","entre dois tamanhos","qual tu indica","qual indica")||/entre (o )?(pp|p|m|g|gg) e (o )?(pp|p|m|g|gg)/.test(q0)||has("qual pego","qual tamanho eu pego","uso 44","uso 46","uso 42","uso 40","uso 38","uso 36","1 60","1 65","1 70"))
+ if(has("como funciona o tamanho","funciona o tamanho","veste pequeno","veste grande","modelagem","entre o m e o g","entre dois tamanhos","qual tu indica","qual indica")||/entre (o )?(pp|p|m|g|gg) e (o )?(pp|p|m|g|gg)/.test(q0)||has("qual pego","qual tamanho eu pego","uso 44","uso 46","uso 42","uso 40","uso 38","uso 36","1 60","1 65","1 70"))
   return reply("A modelagem e a medida variam por peça e não estão detalhadas peça a peça aqui na prévia 🙏 O guia de tamanhos do site é referência geral; me diz a peça que tu quer e o tamanho que tu costuma usar que eu confiro os tamanhos que constam nela — e a equipe confirma a modelagem no WhatsApp "+GR_WA+" pra tu não errar. E se não servir, troca em até 3 dias corridos, sem uso e na embalagem original.",
    [],null,"Modelagem varia por peça; a equipe confirma.","tamanho");
  if(has("ajusta a barra","ajuste de barra","faz ajuste","sob medida","no meu tamanho","faz no meu tamanho"))
@@ -1225,7 +1230,8 @@ function grBrain(raw){
  if(has("primeira troca","troca e gratis","troca gratis","quem paga o frete da troca","frete da troca",
         "dinheiro de volta","vale troca","vale-troca","peca de promocao troca","promocao troca",
         "presente troca","troca presente","parte de cima","tirei a etiqueta","sem etiqueta",
-        "ja usei","como faco pra trocar","como faz pra trocar","devolver e pegar")){
+        "ja usei","como faco pra trocar","como faz pra trocar","devolver e pegar",
+        "reembolso","estorno","arrependimento","devolver o dinheiro")){
   let item="Isso";
   if(has("primeira troca","troca gratis","troca e gratis"))item="Se a primeira troca é grátis";
   else if(has("frete da troca"))item="Quem paga o frete da troca";
@@ -1237,7 +1243,9 @@ function grBrain(raw){
   else if(has("etiqueta"))item="Troca sem etiqueta";
   else if(has("ja usei"))item="Troca de peça já usada";
   else if(has("como faco pra trocar","como faz pra trocar"))item="Como fazer a troca";
-  const reclamando=has("dinheiro de volta")&&has("quero meu","quero o meu");
+  else if(has("reembolso","estorno","devolver o dinheiro"))item="Reembolso/estorno";
+  else if(has("arrependimento"))item="Devolução por arrependimento";
+  const reclamando=has("quero meu","quero o meu")&&has("dinheiro de volta","reembolso","estorno");
   return reply((reclamando?"Poxa, sinto muito pelo transtorno 🙏 ":"")+item+" a loja confirma no WhatsApp "+GR_WA+" no teu caso, pra não te passar regra errada. O que consta aqui: troca em até 3 dias corridos depois de receber, com a peça sem uso e na embalagem original. Chama a equipe lá que eles resolvem contigo direto.",
    [],null,item+": a loja confirma. Troca em até 3 dias, sem uso, embalagem original.","troca")}
  /* entrega detalhada */
@@ -1323,6 +1331,32 @@ function grBrain(raw){
   return reply("Anotei: troco pra "+brl(GR_CTX.troco)+" 💵 Deixo como observação pro fechamento — a forma de pagamento a loja confirma no WhatsApp "+GR_WA+"; se for em dinheiro, o troco já vai anotado."+
    (GR_CTX.bag.length?"\nTua sacola tá em "+brl(grBagTotal())+".":""),
    [],null,"Anotei o troco pra "+brl(GR_CTX.troco)+" como observação. O pagamento a loja confirma no WhatsApp.","pagamento")}
+ /* ---------- contexto: follow-up curto do último assunto ---------- */
+ if(GR_CTX.lastTopic==="troca"&&/^(e )?(em )?quantos dias|^quantos dias|^prazo( de troca)?[\s?!.]*$/.test(q0))
+  return reply("São até 3 dias corridos depois que tu recebe 😊 Com a peça sem uso e na embalagem original. Pra trocar, é só chamar no WhatsApp da loja "+GR_WA+".",
+   [],{type:"ver",items:DEST},"Prazo de troca: até 3 dias corridos, sem uso, embalagem original.","troca");
+ if(GR_CTX.lastTopic==="entrega"&&/^(e )?(em )?quantos dias|^quantos dias|^prazo[\s?!.]*$/.test(q0))
+  return reply("O prazo certinho a loja confirma no WhatsApp "+GR_WA+" conforme teu endereço/CEP, pra não te passar errado 🙏 A GR envia pra todo o Brasil.",
+   [],{type:"ver",items:DEST},"Prazo de entrega a loja confirma conforme o endereço.","entrega");
+ /* "como funciona" sem objeto: explica o assunto atual ou como comprar (nunca horário) */
+ if(/^(e )?como funciona( isso| isso ai| ai)?[\s?!.]*$/.test(q0)||q0==="funciona como"){
+  if(GR_CTX.lastTopic==="troca")
+   return reply("Funciona assim 😊 Se não servir ou tu quiser outra cor/tamanho, tu tem até 3 dias corridos depois de receber pra trocar, com a peça sem uso e na embalagem original. É só chamar no WhatsApp da loja "+GR_WA+" que a equipe resolve contigo.",
+    [],{type:"ver",items:DEST},"Troca: até 3 dias corridos, sem uso, embalagem original, pelo WhatsApp.","troca");
+  if(GR_CTX.lastTopic==="entrega")
+   return reply("Funciona assim 😊 A GR envia pra todo o Brasil; custo e prazo a loja confirma no WhatsApp "+GR_WA+" conforme teu endereço, pra não te passar valor errado.",
+    [],{type:"ver",items:DEST},"Entrega pra todo o Brasil; custo e prazo a loja confirma.","entrega");
+  if(GR_CTX.lastTopic==="pagamento")
+   return reply("Funciona assim 😊 Aqui tu escolhe a peça e eu separo na sacola com o total; as formas de pagamento a loja confirma no WhatsApp "+GR_WA+" no fechamento.",
+    [],{type:"ver",items:DEST},"Pagamento a loja confirma no WhatsApp no fechamento.","pagamento");
+  return reply("Funciona assim 😊 Tu me diz o que procura, eu mostro as peças com preço, separo as que tu quiser na sacola com o total, e o fechamento é com a loja no WhatsApp "+GR_WA+" — aqui é a prévia, nada é cobrado nesta página. Quer ver os destaques?",
+   DEST,{type:"ver",items:DEST},"Tu escolhe aqui, eu separo na sacola e o fechamento é no WhatsApp da loja.","pedido")}
+ if(has("como funciona a sacola","funciona a sacola"))
+  return reply("A sacola guarda as peças que tu escolheu aqui na prévia, com o total 🛍️ Nada é cobrado aqui — pra fechar, a loja confirma disponibilidade e pagamento no WhatsApp "+GR_WA+". Quer que eu te mostre as peças ou a tua sacola?",
+   GR_CTX.bag.length?GR_CTX.bag.map(b=>b.i):DEST,{type:"opcoes"},"A sacola guarda as peças escolhidas com o total; fechamento no WhatsApp.","sacola");
+ if(has("como funciona o site","como funciona o atendimento","funciona o atendimento","atendimento funciona","como funciona a loja","funciona a loja"))
+  return reply("Aqui eu respondo a qualquer hora 😊 Mostro as 32 peças da coleção com preço, separo na tua sacola e respondo sobre entrega, troca e pagamento. A GR é de Canoas/RS, envia pra todo o Brasil e troca em até 3 dias corridos. O fechamento é com a loja no WhatsApp "+GR_WA+". Quer ver os destaques?",
+   DEST,{type:"ver",items:DEST},"Atendimento a qualquer hora aqui; fechamento no WhatsApp da loja.","conversa");
  /* ---------- pergunta pendente: sim / não / número ---------- */
  const ehSim=/^(sim|quero|quero sim|pode|pode sim|bora|isso|esse mesmo|essa mesma|claro|aham|uhum|manda|mostra|separa|separa sim|por favor)[\s!.]*$/.test(q0);
  const ehNao=/^(nao|nao quero|agora nao|deixa|depois|nem|nao precisa)[\s!.]*$/.test(q0);
@@ -1434,14 +1468,21 @@ function grBrain(raw){
  if(has("voces sao bons","e bom mesmo","vale a pena","e confiavel","posso confiar"))
   return reply("A GR trabalha com coleção nova toda semana, envia pra todo o Brasil e troca em até 3 dias corridos (sem uso, na embalagem original) 😊 Os preços que eu te mostro aqui são os do catálogo da loja. Quer que eu te mostre os destaques pra tu julgar?",
    [],{type:"ver",items:DEST},"Coleção nova toda semana, envio pra todo o Brasil e troca em até 3 dias.","conversa");
+ /* endereço/telefone DO CLIENTE nunca vira endereço da loja */
+ if(has("meu endereco")&&!/\b(rua|avenida|av|travessa|estrada)\s+[a-z ]+\d+/.test(q0))
+  return reply("Anotado como teu endereço de entrega 📍 Me passa a rua, número, cidade e CEP que eu deixo registrado — custo e prazo a loja confirma no WhatsApp "+GR_WA+" conforme o endereço.",
+   [],null,"Me passa rua, número, cidade e CEP pra entrega.","entrega");
+ if(/meu (numero|telefone|whatsapp) e/.test(q0))
+  return reply("Anotado 😊 Pra equipe te responder certinho, chama a GR no WhatsApp "+GR_WA+" — e aqui comigo tu já vê a coleção com preço e separa na sacola. Quer que eu te mostre alguma peça?",
+   [],{type:"ver",items:DEST},"WhatsApp da loja: "+GR_WA+".","contato");
  /* ---------- contato / endereço / horário ---------- */
  if(has("whatsapp","telefone","contato","numero da loja","instagram","insta da loja","rede social","qual o insta"))
   return reply("Anota aí 📲 WhatsApp da GR: "+GR_WA+" · Instagram: @gr.storecanoas. E aqui comigo tu já vê a coleção com preço e separa na sacola. Quer que eu te mostre alguma peça?",
    [],{type:"ver",items:DEST},"WhatsApp "+GR_WA+" e Instagram @gr.storecanoas.","contato");
- if(has("onde fica","onde voces ficam","onde e a loja","qual o endereco","endereco","loja fisica","fica onde","qual cidade","voces sao de onde","retirar na loja","buscar na loja","posso retirar","retirada","provar na loja","prova na loja","experimentar"))
+ if(!has("meu endereco")&&has("onde fica","onde voces ficam","onde e a loja","qual o endereco","endereco","loja fisica","fica onde","qual cidade","voces sao de onde","retirar na loja","buscar na loja","posso retirar","retirada","provar na loja","prova na loja","experimentar"))
   return reply("A GR é de Canoas/RS 📍 O endereço certinho e a retirada/prova a equipe confirma no WhatsApp "+GR_WA+", pra não te passar informação errada. E pra quem é de longe, a loja envia pra todo o Brasil ✈️",
    [],null,"A GR é de Canoas/RS. Endereço e retirada a equipe confirma no WhatsApp.","endereco");
- if(has("horario","aberto","aberta","funciona","que horas","abre domingo","abre sabado","abre amanha","feriado","atendem hoje","ta aberto","esta aberto","abre que horas","fecha que horas","ate que horas")){
+ if(has("horario","que horas","abre domingo","abre sabado","abre amanha","abre hoje","abrem domingo","abrem sabado","abrem hoje","feriado","atendem hoje","ta aberto","esta aberto","ta aberta","esta aberta","aberto agora","aberta agora","loja aberta","estao abertos","estao abertas","abre que horas","abrem que horas","fecha que horas","ate que horas","funcionamento","funciona hoje","funciona domingo","funciona sabado","funciona amanha","funcionam hoje","que horas funciona","que horas abre","que horas fecha")){
   const dia=has("domingo")?"Domingo também":has("sabado")?"Sábado também":has("amanha")?"Amanhã também":has("feriado")?"Em feriado também":"Aqui";
   return reply(dia+" eu respondo no atendimento 24 horas 😊 O horário da loja física não está detalhado aqui na prévia, então a equipe confirma no WhatsApp "+GR_WA+". Posso te ajudar com alguma peça agora?",
    [],{type:"ver",items:DEST},"Eu respondo 24h aqui. O horário da loja física a equipe confirma no WhatsApp.","horario")}
@@ -1456,9 +1497,15 @@ function grBrain(raw){
    return reply("Troquei ✅ Tirei 1x "+P(de).n+" e separei 1x "+P(para).n+" na tua sacola.\nTotal da sacola: "+brl(grBagTotal())+".\nQuer que eu te mostre mais alguma peça?",
     [para],{type:"ver-mais"},"Troquei o "+P(de).n+" pelo "+P(para).n+". Total "+brl(grBagTotal())+".","sacola")}}
  /* ---------- troca ---------- */
- if(has("troca","trocar","devolver","devolucao","nao servir","nao serviu","ficou grande","ficou pequeno","ficou apertado","ficou largo"))
-  return reply("Pode trocar sim 😊 Tu tem até 3 dias corridos depois de receber, com a peça sem uso e na embalagem original. É só chamar no WhatsApp da loja "+GR_WA+". Quer ver alguma peça enquanto isso?",
-   [],{type:"ver",items:DEST},"Troca em até 3 dias corridos, sem uso e na embalagem original, pelo WhatsApp da loja.","troca");
+ if(has("troca","trocar","troquinha","devolver","devolucao","nao servir","nao serviu","ficou grande","ficou pequeno","ficou apertado","ficou largo")){
+  let tTroca=rot("troca",[
+   "Pode trocar sim 😊 Tu tem até 3 dias corridos depois de receber, com a peça sem uso e na embalagem original. É só chamar no WhatsApp da loja "+GR_WA+".",
+   "Troca funciona assim 💗 Depois de receber, são até 3 dias corridos pra trocar — peça sem uso e na embalagem original. A equipe resolve contigo no WhatsApp "+GR_WA+".",
+   "Se não servir, não fica no prejuízo 😊 Troca em até 3 dias corridos após receber, sem uso e na embalagem original, chamando no WhatsApp da loja "+GR_WA+"."]);
+  if(has("entrega","frete","envio","correio"))tTroca+="\nE a entrega: a GR envia pra todo o Brasil, com custo e prazo confirmados no WhatsApp conforme teu endereço.";
+  if(has("pix","cartao","pagamento","parcela","boleto"))tTroca+="\nO pagamento a loja confirma no WhatsApp no fechamento, pra não te passar aceite ou parcela errados.";
+  return reply(tTroca+" Quer ver alguma peça enquanto isso?",
+   [],{type:"ver",items:DEST},"Troca em até 3 dias corridos, sem uso e na embalagem original, pelo WhatsApp da loja.","troca")}
  /* ---------- pagamento (item específico primeiro) ---------- */
  const payQ=has("pix","cartao","parcela","boleto","dinheiro","credito","debito","banrisul","banricompras",
   "vale refeicao","vale alimentacao","vale","bandeira","pagamento","pago na entrega","pagar na entrega","paga na entrega");
@@ -1488,7 +1535,7 @@ function grBrain(raw){
   GR_CTX.destino=raw.trim();
   return reply("Anotei teu endereço como destino da entrega 📍 A GR envia pra todo o Brasil; o custo e o prazo a loja confirma no WhatsApp "+GR_WA+" conforme o endereço, pra não te passar valor errado. Me diz também a cidade e o CEP, se tiver.",
    [],null,"Anotei o endereço como destino. Custo e prazo a loja confirma no WhatsApp.","entrega")}
- if(has("entrega","entregar","envia","envio","frete","correio","tele","motoboy","prazo","demora","chega em","outra cidade","outro estado","minha cidade")||cidadeM){
+ if(has("entrega","entregar","envia","envio","frete","correio","tele","motoboy","prazo","demora quanto","demora a entrega","demora pra chegar","demora para chegar","chega em","outra cidade","outro estado","minha cidade")||cidadeM){
   let dest="";
   if(cidadeM){const c=cidadeM[1].replace(/\b(quanto|qual|tem|pra|para)\b.*$/,"").trim();
    if(c&&c.length>=3&&!["outro estado","minha cidade","outra cidade","interior"].includes(c)){GR_CTX.cidade=c;
